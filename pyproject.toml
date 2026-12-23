@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "huffman-codec"
+version = "1.0.0"
+description = "Lossless Huffman compression for byte files"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+huffman-codec = "huffman_codec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
