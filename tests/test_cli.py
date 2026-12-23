@@ -17,10 +17,13 @@ class CliTests(unittest.TestCase):
         self.output = root / "restored.bin"
         self.source.write_bytes(bytes(range(256)))
 
-    def invoke(self, command, first, second, expected=0):
+    def invoke(self, command, first, second=None, expected=0):
+        args = [command, str(first)]
+        if second is not None:
+            args.append(str(second))
         stdout, stderr = StringIO(), StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            status = main([command, str(first), str(second)])
+            status = main(args)
         self.assertEqual(status, expected, stderr.getvalue())
         if expected == 2:
             return stderr.getvalue()
@@ -39,6 +42,33 @@ class CliTests(unittest.TestCase):
         self.output.write_bytes(bytes(256))
         report = self.invoke("compare", self.source, self.output, 1)
         self.assertIn("differ", report)
+
+    def test_comparison_report(self):
+        self.source.write_bytes(b"abbc")
+        report = self.invoke("compare", self.source)
+        self.assertIn("Original size: 4 bytes", report)
+        self.assertIn("Fixed-length (8 bits/byte): 32 bits", report)
+        self.assertIn("ceil(log2(k)) = 2): 8 bits", report)
+        self.assertIn("Huffman payload: 6 bits (1 byte packed)", report)
+        self.assertIn("Header overhead: 14 bytes", report)
+        self.assertIn("Archive size: 15 bytes", report)
+        self.assertIn("Net savings: -11 bytes (-275.00%)", report)
+
+    def test_single_byte_file(self):
+        self.source.write_bytes(b"\xff")
+        self.invoke("compress", self.source, self.archive)
+        self.invoke("decompress", self.archive, self.output)
+        self.assertEqual(self.output.read_bytes(), b"\xff")
+        report = self.invoke("compare", self.source)
+        self.assertIn("n/a (one symbol)", report)
+        self.assertIn("Huffman payload: 1 bit (1 byte packed)", report)
+
+    def test_positive_net_savings(self):
+        self.source.write_bytes(b"ab" * 100)
+        report = self.invoke("compare", self.source)
+        self.invoke("compress", self.source, self.archive)
+        self.assertEqual(self.archive.stat().st_size, 38)
+        self.assertIn("Net savings: 162 bytes (81.00%)", report)
 
     def test_missing_and_empty_files(self):
         for message in ("file not found", "empty file"):
