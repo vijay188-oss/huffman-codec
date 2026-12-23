@@ -1,5 +1,5 @@
 """Lossless Huffman compression for bytes."""
 
-from .codec import compress, decompress
+from .codec import build_tree, compress, count_frequencies, decompress
 
-__all__ = ["compress", "decompress"]
+__all__ = ["build_tree", "compress", "count_frequencies", "decompress"]

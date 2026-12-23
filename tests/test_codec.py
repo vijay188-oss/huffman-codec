@@ -2,9 +2,36 @@ import unittest
 from pathlib import Path
 from random import Random
 
-from huffman_codec import compress, decompress
+from huffman_codec import build_tree, compress, count_frequencies, decompress
+from huffman_codec.codec import _codes
 
 DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+class TreeTests(unittest.TestCase):
+    def test_byte_counts(self):
+        self.assertEqual(count_frequencies(b"\xff\x00\xff"), {0: 1, 255: 2})
+        self.assertEqual(count_frequencies(b""), {})
+
+    def test_invalid_tables(self):
+        for table in ({}, {0: 0}, {1: -1}, {256: 1}):
+            with self.subTest(table=table), self.assertRaises(ValueError):
+                build_tree(table)
+
+    def test_tied_leaves_and_branches(self):
+        data = bytes([0, 1, 2, 3, 4, 4])
+        expected = {0: (6, 3), 1: (7, 3), 2: (0, 2), 3: (1, 2), 4: (2, 2)}
+        for order in (data, data[::-1]):
+            tree = build_tree(count_frequencies(order))
+            self.assertEqual(_codes(tree), expected)
+        self.assertEqual(compress(data), compress(data))
+
+    def test_single_symbol(self):
+        data = b"\x00" * 9
+        self.assertEqual(_codes(build_tree(count_frequencies(data))), {0: (0, 1)})
+        archive = compress(data)
+        self.assertEqual(archive[-2:], b"\x00\x00")
+        self.assertEqual(decompress(archive), data)
 
 
 class CodecTests(unittest.TestCase):

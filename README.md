@@ -18,10 +18,11 @@ The comparison prints both sizes, the second size as a percentage of the
 first, and whether the contents match. Identical files return status 0.
 Different files return 1. Errors such as missing or empty inputs return 2.
 
-To run directly from a source checkout in PowerShell, use the Python launcher.
+In PowerShell, start in the project directory. Install once with the same
+Python launcher you use to run the commands.
 
 ```powershell
-$env:PYTHONPATH = "src"
+py -3 -m pip install --user -e .
 py -3 -m huffman_codec --help
 py -3 -m unittest discover -s tests -v
 ```
@@ -29,6 +30,11 @@ py -3 -m unittest discover -s tests -v
 The Python API exposes `huffman_codec.compress(data)` and
 `huffman_codec.decompress(archive)`. Both accept and return bytes and raise
 `ValueError` for empty input. Decompression also rejects damaged archives.
+
+`count_frequencies(data)` counts each byte. `build_tree(counts)` requires
+a nonempty table of positive counts. The min-heap resolves equal frequencies
+by byte value first, then by branch creation order. A single byte value
+gets the one-bit code `0`.
 
 The custom HUF1 format stores a CRC-32 checksum and byte frequencies ahead of
 the packed bits. The frequency table can make short or already compressed
